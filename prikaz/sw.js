@@ -1,4 +1,4 @@
-const CACHE_NAME = "trebuj-prikaz-v1";
+const CACHE_NAME = "trebuj-prikaz-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

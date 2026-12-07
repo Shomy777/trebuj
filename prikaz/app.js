@@ -13,6 +13,10 @@
     viewMode: "buyer",
     supplierTab: "tally",
     buyerIndex: 0,
+    buyers: [],
+    clientsSearch: "",
+    editingBuyerId: null,
+    pendingBuyerParam: null,
     searchQuery: "",
     activeCategory: "Sve",
     deliveryLabel: "Sutra ujutru",
@@ -47,6 +51,7 @@
     els.buyerRebateBadge = document.getElementById("buyer-rebate-badge");
     els.buyerCity = document.getElementById("buyer-city");
     els.switchBuyerProfileBtn = document.getElementById("switch-buyer-profile-btn");
+    els.repeatCard = document.getElementById("repeat-card");
     els.repeatInfoMeta = document.getElementById("repeat-info-meta");
     els.repeatOrderBtn = document.getElementById("repeat-order-btn");
     els.searchInput = document.getElementById("search-input");
@@ -67,8 +72,13 @@
     els.kpiUnits = document.getElementById("kpi-units");
     els.subtabTallyBtn = document.getElementById("subtab-tally-btn");
     els.subtabOrdersBtn = document.getElementById("subtab-orders-btn");
+    els.subtabClientsBtn = document.getElementById("subtab-clients-btn");
     els.supplierTallyPanel = document.getElementById("supplier-tally-panel");
     els.supplierOrdersPanel = document.getElementById("supplier-orders-panel");
+    els.supplierClientsPanel = document.getElementById("supplier-clients-panel");
+    els.clientsSearchInput = document.getElementById("clients-search-input");
+    els.openClientModalBtn = document.getElementById("open-client-modal-btn");
+    els.clientsList = document.getElementById("clients-list");
     els.pickProgressLabel = document.getElementById("pick-progress-label");
     els.pickProgressFill = document.getElementById("pick-progress-fill");
     els.pickList = document.getElementById("pick-list");
@@ -98,6 +108,23 @@
     els.phoneQtyInput = document.getElementById("phone-qty-input");
     els.phoneNoteInput = document.getElementById("phone-note-input");
     els.savePhoneOrderBtn = document.getElementById("save-phone-order-btn");
+
+    els.clientModal = document.getElementById("client-modal");
+    els.clientModalTitle = document.getElementById("client-modal-title");
+    els.closeClientModalBtn = document.getElementById("close-client-modal-btn");
+    els.clientNameInput = document.getElementById("client-name-input");
+    els.clientRebateInput = document.getElementById("client-rebate-input");
+    els.clientMinOrderInput = document.getElementById("client-min-order-input");
+    els.clientCityInput = document.getElementById("client-city-input");
+    els.clientPibInput = document.getElementById("client-pib-input");
+    els.clientAddressInput = document.getElementById("client-address-input");
+    els.clientContactInput = document.getElementById("client-contact-input");
+    els.clientPhoneInput = document.getElementById("client-phone-input");
+    els.clientPaymentSelect = document.getElementById("client-payment-select");
+    els.clientNoteInput = document.getElementById("client-note-input");
+    els.clientFormError = document.getElementById("client-form-error");
+    els.saveClientBtn = document.getElementById("save-client-btn");
+    els.deleteClientBtn = document.getElementById("delete-client-btn");
 
     els.toast = document.getElementById("toast");
     els.toastMessage = document.getElementById("toast-message");
@@ -138,8 +165,16 @@
   }
 
   function getActiveBuyer() {
+    return state.buyers[state.buyerIndex] || state.buyers[0];
+  }
+
+  function getEffectiveMinOrder() {
     var niche = getNiche();
-    return niche.buyers[state.buyerIndex] || niche.buyers[0];
+    var buyer = getActiveBuyer();
+    if (buyer && buyer.minOrderRsd && Number(buyer.minOrderRsd) > 0) {
+      return Number(buyer.minOrderRsd);
+    }
+    return niche.minOrderRsd;
   }
 
   function findProduct(sku) {
@@ -160,6 +195,9 @@
     var niche = niches[slug] || niches[nicheKeys[0]];
     state.nicheSlug = niche.slug;
     state.buyerIndex = 0;
+    state.buyers = JSON.parse(JSON.stringify(niche.buyers));
+    state.clientsSearch = "";
+    state.editingBuyerId = null;
     state.searchQuery = "";
     state.activeCategory = "Sve";
     state.deliveryLabel = "Sutra ujutru";
@@ -172,7 +210,10 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          if (typeof parsed.buyerIndex === "number" && niche.buyers[parsed.buyerIndex]) {
+          if (Array.isArray(parsed.buyers) && parsed.buyers.length > 0) {
+            state.buyers = parsed.buyers;
+          }
+          if (typeof parsed.buyerIndex === "number" && state.buyers[parsed.buyerIndex]) {
             state.buyerIndex = parsed.buyerIndex;
           }
           if (parsed.cart && typeof parsed.cart === "object") {
@@ -189,12 +230,23 @@
     } catch (err) {
       /* Ignore storage restriction in private browser contexts */
     }
+
+    if (state.pendingBuyerParam) {
+      for (var i = 0; i < state.buyers.length; i++) {
+        if (state.buyers[i].id === state.pendingBuyerParam) {
+          state.buyerIndex = i;
+          break;
+        }
+      }
+      state.pendingBuyerParam = null;
+    }
   }
 
   function saveNicheState() {
     try {
       var payload = {
         buyerIndex: state.buyerIndex,
+        buyers: state.buyers,
         cart: state.cart,
         orders: state.orders,
         pickedSkus: state.pickedSkus
@@ -209,6 +261,8 @@
     var params = new URLSearchParams(window.location.search);
     var nisa = params.get("nisa");
     var pogled = params.get("pogled");
+    var tab = params.get("tab");
+    var kupac = params.get("kupac");
     var cist = params.get("cist");
 
     if (nisa && niches[nisa]) {
@@ -216,9 +270,15 @@
     }
     if (pogled === "dobavljac") {
       state.viewMode = "supplier";
+      if (tab === "kupci") {
+        state.supplierTab = "clients";
+      } else if (tab === "porudzbine") {
+        state.supplierTab = "orders";
+      }
     } else {
       state.viewMode = "buyer";
     }
+    state.pendingBuyerParam = kupac || null;
     state.cleanMode = cist === "1";
   }
 
@@ -228,8 +288,16 @@
       url.searchParams.set("nisa", state.nicheSlug);
       if (state.viewMode === "supplier") {
         url.searchParams.set("pogled", "dobavljac");
+        if (state.supplierTab === "clients") {
+          url.searchParams.set("tab", "kupci");
+        } else if (state.supplierTab === "orders") {
+          url.searchParams.set("tab", "porudzbine");
+        } else {
+          url.searchParams.delete("tab");
+        }
       } else {
         url.searchParams.delete("pogled");
+        url.searchParams.delete("tab");
       }
       if (state.cleanMode) {
         url.searchParams.set("cist", "1");
@@ -248,6 +316,7 @@
 
   function updateCutoffBanner() {
     var niche = getNiche();
+    var minOrder = getEffectiveMinOrder();
     var now = new Date();
     var cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), niche.cutoffHour, niche.cutoffMinute, 0, 0);
     var diffMs = cutoff.getTime() - now.getTime();
@@ -259,12 +328,12 @@
       var mins = totalMins % 60;
       els.cutoffBanner.classList.remove("is-next-window");
       els.cutoffMain.textContent = "Rok za sutrašnju dostavu je danas do " + cutoffFormatted;
-      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(niche.minOrderRsd);
+      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(minOrder);
       els.cutoffBadge.textContent = "Preostalo " + hours + "h " + pad2(mins) + "m";
     } else {
       els.cutoffBanner.classList.add("is-next-window");
       els.cutoffMain.textContent = "Današnji rok (" + cutoffFormatted + ") je istekao: porudžbina ide u sledeću turu";
-      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(niche.minOrderRsd);
+      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(minOrder);
       els.cutoffBadge.textContent = "Sledeća tura";
     }
   }
@@ -336,9 +405,16 @@
     var buyer = getActiveBuyer();
     els.buyerName.textContent = buyer.name;
     els.buyerRebateBadge.textContent = "Ugovoreni rabat " + buyer.rebatePct + "%";
-    els.buyerCity.textContent = buyer.city;
+    var locationText = buyer.address ? (buyer.address + (buyer.city ? " • " + buyer.city : "")) : (buyer.city || "");
+    els.buyerCity.textContent = locationText;
 
     var lastKeys = Object.keys(buyer.lastOrder || {});
+    if (lastKeys.length === 0) {
+      els.repeatCard.classList.add("hidden");
+      return;
+    }
+    els.repeatCard.classList.remove("hidden");
+
     var lastTotal = 0;
     for (var i = 0; i < lastKeys.length; i++) {
       var sku = lastKeys[i];
@@ -424,9 +500,8 @@
   }
 
   function renderCartBar() {
-    var niche = getNiche();
     var totals = getCartTotals();
-    var minOrder = niche.minOrderRsd;
+    var minOrder = getEffectiveMinOrder();
     var pct = minOrder > 0 ? Math.min(100, Math.round((totals.netTotal / minOrder) * 100)) : 100;
     var isMet = totals.netTotal >= minOrder;
 
@@ -490,12 +565,20 @@
     els.kpiUnits.textContent = String(totalUnits);
 
     var isTally = state.supplierTab === "tally";
+    var isOrders = state.supplierTab === "orders";
+    var isClients = state.supplierTab === "clients";
+
     els.subtabTallyBtn.classList.toggle("active", isTally);
     els.subtabTallyBtn.setAttribute("aria-selected", isTally ? "true" : "false");
-    els.subtabOrdersBtn.classList.toggle("active", !isTally);
-    els.subtabOrdersBtn.setAttribute("aria-selected", !isTally ? "true" : "false");
+    els.subtabOrdersBtn.classList.toggle("active", isOrders);
+    els.subtabOrdersBtn.setAttribute("aria-selected", isOrders ? "true" : "false");
+    els.subtabClientsBtn.classList.toggle("active", isClients);
+    els.subtabClientsBtn.setAttribute("aria-selected", isClients ? "true" : "false");
+    els.subtabClientsBtn.textContent = "Kupci i rabati (" + state.buyers.length + ")";
+
     els.supplierTallyPanel.classList.toggle("hidden", !isTally);
-    els.supplierOrdersPanel.classList.toggle("hidden", isTally);
+    els.supplierOrdersPanel.classList.toggle("hidden", !isOrders);
+    els.supplierClientsPanel.classList.toggle("hidden", !isClients);
 
     /* Render Master Picking Tally */
     var niche = getNiche();
@@ -581,6 +664,92 @@
       }
       els.ordersList.innerHTML = ordersHtml;
     }
+
+    renderClientsList();
+  }
+
+  function getClientPrivateUrl(buyerId) {
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.set("nisa", state.nicheSlug);
+      url.searchParams.set("kupac", buyerId);
+      url.searchParams.set("cist", "1");
+      url.searchParams.delete("pogled");
+      url.searchParams.delete("tab");
+      return url.toString();
+    } catch (err) {
+      return "?nisa=" + state.nicheSlug + "&kupac=" + encodeURIComponent(buyerId) + "&cist=1";
+    }
+  }
+
+  function renderClientsList() {
+    var niche = getNiche();
+    var q = normalizeSerbian(state.clientsSearch.trim());
+    var filtered = [];
+
+    for (var i = 0; i < state.buyers.length; i++) {
+      var b = state.buyers[i];
+      if (q) {
+        var hay = normalizeSerbian(
+          (b.name || "") + " " +
+          (b.city || "") + " " +
+          (b.address || "") + " " +
+          (b.pib || "") + " " +
+          (b.contactName || "") + " " +
+          (b.phone || "")
+        );
+        if (hay.indexOf(q) === -1) {
+          continue;
+        }
+      }
+      filtered.push(b);
+    }
+
+    if (!filtered.length) {
+      els.clientsList.innerHTML = '<div class="card empty-state">Nema evidentiranih kupaca za zadatu pretragu.</div>';
+      return;
+    }
+
+    var html = "";
+    for (var j = 0; j < filtered.length; j++) {
+      var client = filtered[j];
+      var minDisplay = (client.minOrderRsd && Number(client.minOrderRsd) > 0)
+        ? formatRsd(client.minOrderRsd) + " (poseban)"
+        : formatRsd(niche.minOrderRsd) + " (osnovni)";
+      var shortLink = "?nisa=" + state.nicheSlug + "&kupac=" + client.id + "&cist=1";
+
+      html += '<div class="client-card">';
+      html += '  <div class="client-card-head">';
+      html += '    <div>';
+      html += '      <div class="order-title">' + escapeHtml(client.name) + "</div>";
+      html += '      <div class="order-meta">' + escapeHtml(client.address || "Adresa nije uneta") + (client.city ? " • " + escapeHtml(client.city) : "") + "</div>";
+      html += "    </div>";
+      html += '    <span class="rebate-badge tabular">Rabat ' + Number(client.rebatePct || 0) + "%</span>";
+      html += "  </div>";
+
+      html += '  <div class="client-meta-grid tabular">';
+      html += '    <div class="client-meta-item"><strong>PIB:</strong> ' + escapeHtml(client.pib || "Nije unet") + "</div>";
+      html += '    <div class="client-meta-item"><strong>Kontakt:</strong> ' + escapeHtml(client.contactName || "Nije unet") + (client.phone ? " (" + escapeHtml(client.phone) + ")" : "") + "</div>";
+      html += '    <div class="client-meta-item"><strong>Plaćanje:</strong> ' + escapeHtml(client.paymentTerms || "Po fakturi (7 dana)") + "</div>";
+      html += '    <div class="client-meta-item"><strong>Minimum:</strong> ' + escapeHtml(minDisplay) + "</div>";
+      html += "  </div>";
+
+      if (client.deliveryNote) {
+        html += '<div class="order-note-box">Stalna napomena: ' + escapeHtml(client.deliveryNote) + "</div>";
+      }
+
+      html += '  <div class="client-link-row">';
+      html += '    <span class="client-link-code">Privatni link: ' + escapeHtml(shortLink) + "</span>";
+      html += '    <button type="button" class="btn-outline-sm" data-copy-client-link="' + escapeHtml(client.id) + '">Kopiraj link</button>';
+      html += "  </div>";
+
+      html += '  <div class="client-actions">';
+      html += '    <button type="button" class="btn-outline-sm" data-edit-client="' + escapeHtml(client.id) + '">Izmeni podatke i rabat</button>';
+      html += '    <button type="button" class="btn-primary-sm" data-open-as-client="' + escapeHtml(client.id) + '">Otvori kao kupac</button>';
+      html += "  </div>";
+      html += "</div>";
+    }
+    els.clientsList.innerHTML = html;
   }
 
   function renderAll() {
@@ -672,9 +841,10 @@
     }
     els.checkoutLines.innerHTML = linesHtml;
 
+    var minOrder = getEffectiveMinOrder();
     var minWarning = "";
-    if (totals.netTotal < niche.minOrderRsd) {
-      minWarning = '<div style="margin-top:8px;padding:7px 9px;border-radius:6px;background:var(--amber-bg);color:var(--amber-text);font-size:12px;font-weight:600;">Napomena: iznos je ispod uobičajenog minimuma (' + escapeHtml(formatRsd(niche.minOrderRsd)) + "), ali u prikazu možete poslati porudžbinu.</div>";
+    if (totals.netTotal < minOrder) {
+      minWarning = '<div style="margin-top:8px;padding:7px 9px;border-radius:6px;background:var(--amber-bg);color:var(--amber-text);font-size:12px;font-weight:600;">Napomena: iznos je ispod uobičajenog minimuma (' + escapeHtml(formatRsd(minOrder)) + "), ali u prikazu možete poslati porudžbinu.</div>";
     }
 
     els.checkoutTotals.innerHTML =
@@ -749,8 +919,8 @@
   function openPhoneOrderModal() {
     var niche = getNiche();
     var buyerOptions = "";
-    for (var i = 0; i < niche.buyers.length; i++) {
-      var b = niche.buyers[i];
+    for (var i = 0; i < state.buyers.length; i++) {
+      var b = state.buyers[i];
       buyerOptions += '<option value="' + i + '">' + escapeHtml(b.name) + " (rabat " + b.rebatePct + "%)</option>";
     }
     els.phoneBuyerSelect.innerHTML = buyerOptions;
@@ -771,9 +941,8 @@
   }
 
   function savePhoneOrder() {
-    var niche = getNiche();
     var buyerIdx = Number(els.phoneBuyerSelect.value) || 0;
-    var buyer = niche.buyers[buyerIdx] || niche.buyers[0];
+    var buyer = state.buyers[buyerIdx] || state.buyers[0];
     var sku = els.phoneProductSelect.value;
     var qty = Math.max(1, Math.min(999, Number(els.phoneQtyInput.value) || 1));
     var note = els.phoneNoteInput.value.trim();
@@ -994,6 +1163,197 @@
     window.print();
   }
 
+  function findBuyerIndexById(buyerId) {
+    for (var i = 0; i < state.buyers.length; i++) {
+      if (state.buyers[i].id === buyerId) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function generateBuyerSlug(name) {
+    var base = normalizeSerbian(name)
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 18);
+    if (!base) {
+      base = "kupac";
+    }
+    var candidate = base;
+    var suffix = 2;
+    while (findBuyerIndexById(candidate) !== -1) {
+      candidate = base + "-" + suffix;
+      suffix += 1;
+    }
+    return candidate;
+  }
+
+  function copyClientPrivateLink(buyerId) {
+    var shareUrl = getClientPrivateUrl(buyerId);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(function () {
+        showToast("Privatni link kupca je kopiran", false);
+      }).catch(function () {
+        showToast("Link: " + shareUrl, false);
+      });
+    } else {
+      showToast("Link: " + shareUrl, false);
+    }
+  }
+
+  function openClientModal(buyerId) {
+    els.clientFormError.classList.add("hidden");
+    els.clientFormError.textContent = "";
+
+    if (buyerId) {
+      var idx = findBuyerIndexById(buyerId);
+      if (idx === -1) {
+        return;
+      }
+      var b = state.buyers[idx];
+      state.editingBuyerId = b.id;
+      els.clientModalTitle.textContent = "Izmena kupca i rabata";
+      els.clientNameInput.value = b.name || "";
+      els.clientRebateInput.value = String(Number(b.rebatePct) || 0);
+      els.clientMinOrderInput.value = (b.minOrderRsd && Number(b.minOrderRsd) > 0) ? String(b.minOrderRsd) : "";
+      els.clientCityInput.value = b.city || "";
+      els.clientPibInput.value = b.pib || "";
+      els.clientAddressInput.value = b.address || "";
+      els.clientContactInput.value = b.contactName || "";
+      els.clientPhoneInput.value = b.phone || "";
+      els.clientPaymentSelect.value = b.paymentTerms || "Po fakturi (7 dana)";
+      els.clientNoteInput.value = b.deliveryNote || "";
+      els.deleteClientBtn.classList.toggle("hidden", state.buyers.length <= 1);
+    } else {
+      state.editingBuyerId = null;
+      els.clientModalTitle.textContent = "Novi kupac";
+      els.clientNameInput.value = "";
+      els.clientRebateInput.value = "10";
+      els.clientMinOrderInput.value = "";
+      els.clientCityInput.value = "";
+      els.clientPibInput.value = "";
+      els.clientAddressInput.value = "";
+      els.clientContactInput.value = "";
+      els.clientPhoneInput.value = "";
+      els.clientPaymentSelect.value = "Po fakturi (7 dana)";
+      els.clientNoteInput.value = "";
+      els.deleteClientBtn.classList.add("hidden");
+    }
+
+    els.clientModal.classList.remove("hidden");
+    setTimeout(function () {
+      els.clientNameInput.focus();
+    }, 30);
+  }
+
+  function closeClientModal() {
+    els.clientModal.classList.add("hidden");
+    state.editingBuyerId = null;
+  }
+
+  function saveClientForm() {
+    var name = els.clientNameInput.value.trim();
+    var rebateRaw = els.clientRebateInput.value.trim();
+    var rebate = rebateRaw === "" ? NaN : Number(rebateRaw);
+    var minRaw = els.clientMinOrderInput.value.trim();
+    var minOrder = minRaw ? Math.max(0, Math.round(Number(minRaw) || 0)) : null;
+
+    if (!name) {
+      els.clientFormError.textContent = "Unesite naziv firme ili lokala.";
+      els.clientFormError.classList.remove("hidden");
+      els.clientNameInput.focus();
+      return;
+    }
+    if (isNaN(rebate) || rebate < 0 || rebate > 60) {
+      els.clientFormError.textContent = "Ugovoreni rabat mora biti broj od 0 do 60%.";
+      els.clientFormError.classList.remove("hidden");
+      els.clientRebateInput.focus();
+      return;
+    }
+
+    var pibClean = els.clientPibInput.value.replace(/[^0-9]/g, "").slice(0, 9);
+    var clientData = {
+      name: name,
+      rebatePct: Math.round(rebate),
+      minOrderRsd: (minOrder && minOrder > 0) ? minOrder : null,
+      city: els.clientCityInput.value.trim(),
+      pib: pibClean,
+      address: els.clientAddressInput.value.trim(),
+      contactName: els.clientContactInput.value.trim(),
+      phone: els.clientPhoneInput.value.trim(),
+      paymentTerms: els.clientPaymentSelect.value,
+      deliveryNote: els.clientNoteInput.value.trim()
+    };
+
+    if (state.editingBuyerId) {
+      var idx = findBuyerIndexById(state.editingBuyerId);
+      if (idx !== -1) {
+        var existing = state.buyers[idx];
+        state.buyers[idx] = {
+          id: existing.id,
+          name: clientData.name,
+          city: clientData.city,
+          address: clientData.address,
+          pib: clientData.pib,
+          contactName: clientData.contactName,
+          phone: clientData.phone,
+          paymentTerms: clientData.paymentTerms,
+          deliveryNote: clientData.deliveryNote,
+          minOrderRsd: clientData.minOrderRsd,
+          rebatePct: clientData.rebatePct,
+          lastOrderDate: existing.lastOrderDate || "",
+          lastOrder: existing.lastOrder || {}
+        };
+      }
+      saveNicheState();
+      renderAll();
+      closeClientModal();
+      showToast("Sačuvane izmene za: " + clientData.name, false);
+    } else {
+      var newId = generateBuyerSlug(clientData.name);
+      state.buyers.unshift({
+        id: newId,
+        name: clientData.name,
+        city: clientData.city,
+        address: clientData.address,
+        pib: clientData.pib,
+        contactName: clientData.contactName,
+        phone: clientData.phone,
+        paymentTerms: clientData.paymentTerms,
+        deliveryNote: clientData.deliveryNote,
+        minOrderRsd: clientData.minOrderRsd,
+        rebatePct: clientData.rebatePct,
+        lastOrderDate: "",
+        lastOrder: {}
+      });
+      state.buyerIndex = 0;
+      saveNicheState();
+      renderAll();
+      closeClientModal();
+      showToast("Dodat kupac: " + clientData.name + " (rabat " + clientData.rebatePct + "%)", false);
+    }
+  }
+
+  function deleteEditingClient() {
+    if (!state.editingBuyerId || state.buyers.length <= 1) {
+      return;
+    }
+    var idx = findBuyerIndexById(state.editingBuyerId);
+    if (idx === -1) {
+      return;
+    }
+    var removedName = state.buyers[idx].name;
+    state.buyers.splice(idx, 1);
+    if (state.buyerIndex >= state.buyers.length) {
+      state.buyerIndex = 0;
+    }
+    saveNicheState();
+    renderAll();
+    closeClientModal();
+    showToast("Obrisan kupac: " + removedName, false);
+  }
+
   function copyShareLink() {
     var shareUrl = "";
     try {
@@ -1047,9 +1407,9 @@
     });
 
     els.switchBuyerProfileBtn.addEventListener("click", function () {
-      var niche = getNiche();
-      state.buyerIndex = (state.buyerIndex + 1) % niche.buyers.length;
+      state.buyerIndex = (state.buyerIndex + 1) % state.buyers.length;
       saveNicheState();
+      updateCutoffBanner();
       renderBuyerInfoAndRepeat();
       renderCatalog();
       renderCartBar();
@@ -1138,13 +1498,64 @@
 
     els.subtabTallyBtn.addEventListener("click", function () {
       state.supplierTab = "tally";
+      syncUrlParams();
       renderSupplierView();
     });
 
     els.subtabOrdersBtn.addEventListener("click", function () {
       state.supplierTab = "orders";
+      syncUrlParams();
       renderSupplierView();
     });
+
+    els.subtabClientsBtn.addEventListener("click", function () {
+      state.supplierTab = "clients";
+      syncUrlParams();
+      renderSupplierView();
+    });
+
+    els.clientsSearchInput.addEventListener("input", function () {
+      state.clientsSearch = els.clientsSearchInput.value;
+      renderClientsList();
+    });
+
+    els.openClientModalBtn.addEventListener("click", function () {
+      openClientModal(null);
+    });
+
+    els.clientsList.addEventListener("click", function (ev) {
+      var editBtn = ev.target.closest("[data-edit-client]");
+      if (editBtn) {
+        openClientModal(editBtn.getAttribute("data-edit-client"));
+        return;
+      }
+      var copyBtn = ev.target.closest("[data-copy-client-link]");
+      if (copyBtn) {
+        copyClientPrivateLink(copyBtn.getAttribute("data-copy-client-link"));
+        return;
+      }
+      var openBtn = ev.target.closest("[data-open-as-client]");
+      if (openBtn) {
+        var idx = findBuyerIndexById(openBtn.getAttribute("data-open-as-client"));
+        if (idx !== -1) {
+          state.buyerIndex = idx;
+          state.viewMode = "buyer";
+          saveNicheState();
+          syncUrlParams();
+          renderAll();
+          showToast("Prikazan portal za kupca: " + getActiveBuyer().name + " (rabat " + getActiveBuyer().rebatePct + "%)", false);
+        }
+      }
+    });
+
+    els.closeClientModalBtn.addEventListener("click", closeClientModal);
+    els.clientModal.addEventListener("click", function (ev) {
+      if (ev.target === els.clientModal) {
+        closeClientModal();
+      }
+    });
+    els.saveClientBtn.addEventListener("click", saveClientForm);
+    els.deleteClientBtn.addEventListener("click", deleteEditingClient);
 
     els.pickList.addEventListener("change", function (ev) {
       var box = ev.target.closest("[data-pick-sku]");

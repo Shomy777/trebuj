@@ -29,8 +29,9 @@
    - Kreirano `8` statičkih fajlova (`prikaz/index.html`, `prikaz/styles.css`, `prikaz/app.js`, `prikaz/data.js`, `prikaz/manifest.webmanifest`, `prikaz/icon.svg`, `prikaz/_headers`, `prikaz/sw.js`) sa nultom zavisnošću od spoljnih servisa i baza podataka.
    - Pokriveno svih `5` prioritetnih niša preko URL parametra `?nisa=`: `ambalaza` (podrazumevano), `pekara`, `kafa`, `saloni`, `zdrava-hrana`, uz `?pogled=dobavljac` i `?cist=1` za slanje čistog linka tokom poziva.
    - Ugrađene svetske B2B prakse (Choco, REKKI, Ordermentum, Fresho): rok za sutrašnju dostavu sa odbrojavanjem i pragom za minimalni iznos, privatni rabat po kupcu, „Ponovi prošlu porudžbinu“ sa `Poništi` opcijom, kompaktni redovi sa inline `+`/`−` dugmićima, jutarnja zbirna lista za magacin, brzi telefonski unos, štampa otpremnice (`@media print`) i CSV izvoz (`UTF-8` sa BOM za Excel).
-   - Otvaranje bez ikakvog servera (`file://`) i Cloudflare Pages spremnost: dodati `prikaz/_headers` (`noindex, nofollow`), `prikaz/sw.js` (aktivira se samo na `https://` i `localhost`) i meta `noindex` oznake.
-   - Lokalna verifikacija: Python provera strukture svih `8` fajlova, `manifest.webmanifest`, `0` spoljnih URL-ova, plus headless Microsoft Edge DOM render direktno preko `file://` za osnovnu nišu (`ambalaza`), `?nisa=pekara` i `?nisa=saloni&pogled=dobavljac&cist=1`.
+   - Dodat kartica i tok **`Kupci i rabati`** u ekranu dobavljača: pretraga kupaca, evidencija novog i izmena postojećeg kupca (naziv, ugovoreni rabat `0` do `60%`, poseban minimum porudžbine, grad, PIB, adresa, kontakt osoba, telefon, uslovi plaćanja, stalna napomena), kopiranje privatnog linka (`?nisa=<niša>&kupac=<id>&cist=1`) i trenutni pregled portala tog kupca (`Otvori kao kupac`).
+   - Otvaranje bez ikakvog servera (`file://`) i Cloudflare Pages spremnost: dodati `prikaz/_headers` (`noindex, nofollow`), `prikaz/sw.js` (`trebuj-prikaz-v2`, aktivira se samo na `https://` i `localhost`) i meta `noindex` oznake.
+   - Lokalna verifikacija: Python provera strukture svih `8` fajlova, obogaćenih polja kupaca za svih `5` niša, `0` spoljnih URL-ova, plus headless Microsoft Edge DOM render direktno preko `file://` za `?nisa=ambalaza&pogled=dobavljac&tab=kupci` i `?nisa=ambalaza&kupac=krug`.
 
 ---
 

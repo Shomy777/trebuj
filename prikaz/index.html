@@ -104,6 +104,7 @@
           <div class="subtabs" role="tablist" aria-label="Pregled dobavljača">
             <button id="subtab-tally-btn" type="button" class="subtab-btn active" role="tab" aria-selected="true">Zbirna lista</button>
             <button id="subtab-orders-btn" type="button" class="subtab-btn" role="tab" aria-selected="false">Po kupcima</button>
+            <button id="subtab-clients-btn" type="button" class="subtab-btn" role="tab" aria-selected="false">Kupci i rabati</button>
           </div>
 
           <div class="supplier-actions">
@@ -129,6 +130,16 @@
 
         <div id="supplier-orders-panel" class="hidden">
           <div id="orders-list"></div>
+        </div>
+
+        <div id="supplier-clients-panel" class="hidden">
+          <div class="clients-toolbar">
+            <div class="search-wrap" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+              <input id="clients-search-input" type="search" class="search-input" placeholder="Pretraži kupca, PIB ili grad..." autocomplete="off">
+            </div>
+            <button id="open-client-modal-btn" type="button" class="btn-primary-sm">+ Novi kupac</button>
+          </div>
+          <div id="clients-list"></div>
         </div>
       </section>
     </main>
@@ -235,6 +246,82 @@
       </div>
       <div class="modal-footer">
         <button id="save-phone-order-btn" type="button" class="btn-cta" style="width: 100%;">Dodaj u jutarnju listu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT CREATE / EDIT MODAL (SUPPLIER VIEW) -->
+  <div id="client-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div id="client-modal-title" class="modal-title">Novi kupac</div>
+        <button id="close-client-modal-btn" type="button" class="modal-close" aria-label="Zatvori">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="client-name-input" class="form-label">Naziv firme ili lokala *</label>
+          <input id="client-name-input" type="text" class="form-control" placeholder="Na primer: Picerija „Napoli“">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-rebate-input" class="form-label">Ugovoreni rabat (%) *</label>
+            <input id="client-rebate-input" type="number" min="0" max="60" value="10" class="form-control tabular">
+          </div>
+          <div class="form-group">
+            <label for="client-min-order-input" class="form-label">Poseban minimum (RSD)</label>
+            <input id="client-min-order-input" type="number" min="0" step="100" class="form-control tabular" placeholder="Podrazumevani">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-city-input" class="form-label">Grad / opština</label>
+            <input id="client-city-input" type="text" class="form-control" placeholder="Na primer: Vračar, Beograd">
+          </div>
+          <div class="form-group">
+            <label for="client-pib-input" class="form-label">PIB (9 cifara, opciono)</label>
+            <input id="client-pib-input" type="text" inputmode="numeric" maxlength="9" class="form-control tabular" placeholder="112340981">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="client-address-input" class="form-label">Adresa dostave</label>
+          <input id="client-address-input" type="text" class="form-control" placeholder="Ulica i broj">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-contact-input" class="form-label">Kontakt osoba</label>
+            <input id="client-contact-input" type="text" class="form-control" placeholder="Ime i prezime">
+          </div>
+          <div class="form-group">
+            <label for="client-phone-input" class="form-label">Telefon</label>
+            <input id="client-phone-input" type="tel" class="form-control tabular" placeholder="064/123-45-67">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="client-payment-select" class="form-label">Uslovi plaćanja</label>
+          <select id="client-payment-select" class="form-control">
+            <option value="Po fakturi (7 dana)">Po fakturi (7 dana)</option>
+            <option value="Odloženo 15 dana">Odloženo 15 dana</option>
+            <option value="Odloženo 30 dana">Odloženo 30 dana</option>
+            <option value="Avansno">Avansno</option>
+            <option value="Gotovina pri dostavi">Gotovina pri dostavi</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="client-note-input" class="form-label">Stalna napomena za dostavu (opciono)</label>
+          <input id="client-note-input" type="text" class="form-control" placeholder="Na primer: dostava na zadnji ulaz">
+        </div>
+
+        <div id="client-form-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="delete-client-btn" type="button" class="btn-ghost-danger hidden">Obriši kupca</button>
+        <button id="save-client-btn" type="button" class="btn-cta" style="flex: 1;">Sačuvaj kupca</button>
       </div>
     </div>
   </div>
