@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trebuj">
+  <title>Trebuj: B2B portal za veleprodaje i HoReCa poručivanje</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div id="niche-bar" class="niche-bar">
+    <div class="niche-bar-inner">
+      <div id="niche-pills" class="niche-pills" role="tablist" aria-label="Izbor delatnosti"></div>
+      <button id="copy-link-btn" type="button" class="copy-link-btn">Kopiraj link za ovu nišu</button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell mode-buyer">
+    <header class="app-header">
+      <div class="brand-block">
+        <img src="./icon.svg" alt="Trebuj" class="brand-mark">
+        <div class="brand-texts">
+          <div class="brand-top-row">
+            <span class="brand-name">Trebuj</span>
+            <span class="brand-dot" aria-hidden="true">•</span>
+            <span id="supplier-name-header" class="supplier-name-header"></span>
+          </div>
+          <div id="niche-subtitle" class="niche-subtitle"></div>
+        </div>
+      </div>
+
+      <div class="view-switcher" role="tablist" aria-label="Izbor prikaza">
+        <button id="switch-buyer-btn" type="button" class="view-switch-btn active" role="tab" aria-selected="true">Kupac</button>
+        <button id="switch-supplier-btn" type="button" class="view-switch-btn" role="tab" aria-selected="false">Dobavljač</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- BUYER VIEW -->
+      <section id="buyer-view" aria-label="Ekran za kupca">
+        <div id="cutoff-banner" class="cutoff-banner">
+          <div>
+            <div id="cutoff-main" class="cutoff-main"></div>
+            <div id="cutoff-sub" class="cutoff-sub"></div>
+          </div>
+          <div id="cutoff-badge" class="cutoff-badge tabular"></div>
+        </div>
+
+        <div class="card buyer-card">
+          <div class="buyer-identity">
+            <div class="buyer-label">Privatni portal kupca</div>
+            <div class="buyer-name-row">
+              <span id="buyer-name" class="buyer-name"></span>
+              <span id="buyer-rebate-badge" class="rebate-badge tabular"></span>
+            </div>
+            <div id="buyer-city" class="buyer-city"></div>
+          </div>
+          <button id="switch-buyer-profile-btn" type="button" class="btn-outline-sm">Promeni kupca</button>
+        </div>
+
+        <div id="repeat-card" class="repeat-card">
+          <div>
+            <div class="repeat-info-title">Ponovi prošlu porudžbinu</div>
+            <div id="repeat-info-meta" class="repeat-info-meta tabular"></div>
+          </div>
+          <button id="repeat-order-btn" type="button" class="btn-primary-sm">Učitaj jednim klikom</button>
+        </div>
+
+        <div class="search-wrap">
+          <input id="search-input" type="search" class="search-input" placeholder="Pretraži artikal, pakovanje ili šifru..." autocomplete="off">
+          <button id="search-clear-btn" type="button" class="search-clear-btn hidden" aria-label="Obriši pretragu">×</button>
+        </div>
+
+        <div id="category-chips" class="category-chips" role="tablist" aria-label="Kategorije artikala"></div>
+
+        <div id="catalog-list" class="catalog-list" aria-live="polite"></div>
+      </section>
+
+      <!-- SUPPLIER VIEW -->
+      <section id="supplier-view" class="hidden" aria-label="Jutarnja operativa dobavljača">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Pristigla trebovanja</div>
+            <div id="kpi-orders" class="kpi-value tabular">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ukupna vrednost</div>
+            <div id="kpi-revenue" class="kpi-value tabular">0 RSD</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ukupno pakovanja za magacin</div>
+            <div id="kpi-units" class="kpi-value tabular">0</div>
+          </div>
+        </div>
+
+        <div class="supplier-toolbar">
+          <div class="subtabs" role="tablist" aria-label="Pregled dobavljača">
+            <button id="subtab-tally-btn" type="button" class="subtab-btn active" role="tab" aria-selected="true">Zbirna lista</button>
+            <button id="subtab-orders-btn" type="button" class="subtab-btn" role="tab" aria-selected="false">Po kupcima</button>
+          </div>
+
+          <div class="supplier-actions">
+            <button id="open-phone-order-btn" type="button" class="btn-primary-sm">+ Brzi telefonski unos</button>
+            <button id="export-csv-btn" type="button" class="btn-secondary">Izvezi CSV za fakturisanje</button>
+            <button id="print-tally-btn" type="button" class="btn-secondary">Štampaj zbirnu listu</button>
+            <button id="reset-sample-btn" type="button" class="btn-ghost-danger">Resetuj primer</button>
+          </div>
+        </div>
+
+        <div id="supplier-tally-panel">
+          <div class="pick-progress-card">
+            <div class="pick-progress-header">
+              <span>Napredak pakovanja u magacinu</span>
+              <span id="pick-progress-label" class="tabular">Spakovano 0 od 0 artikala</span>
+            </div>
+            <div class="min-progress-track">
+              <div id="pick-progress-fill" class="min-progress-fill met" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="pick-list" class="pick-list-card"></div>
+        </div>
+
+        <div id="supplier-orders-panel" class="hidden">
+          <div id="orders-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- STICKY BOTTOM CART BAR (BUYER VIEW) -->
+    <div id="cart-bar" class="cart-bar">
+      <div class="min-progress-wrap">
+        <div id="min-progress-text" class="min-progress-text tabular">
+          <span id="min-progress-msg"></span>
+          <span id="min-progress-target"></span>
+        </div>
+        <div class="min-progress-track">
+          <div id="min-progress-fill" class="min-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="cart-bar-main">
+        <div>
+          <div id="cart-total-display" class="cart-summary-total tabular">0 RSD</div>
+          <div id="cart-sub-display" class="cart-summary-sub tabular">0 artikala u korpi</div>
+        </div>
+        <button id="review-order-btn" type="button" class="btn-cta" disabled>Pregledaj porudžbinu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT & CONFIRMATION MODAL -->
+  <div id="checkout-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div id="checkout-modal-title" class="modal-title">Pregled trebovanja</div>
+        <button id="close-checkout-btn" type="button" class="modal-close" aria-label="Zatvori">×</button>
+      </div>
+
+      <div id="checkout-form-state">
+        <div class="modal-body">
+          <div class="form-group">
+            <div class="form-label">Termin isporuke</div>
+            <div class="delivery-choices">
+              <button type="button" class="delivery-choice-btn active" data-delivery="Sutra ujutru">Sutra ujutru</button>
+              <button type="button" class="delivery-choice-btn" data-delivery="Prekosutra ujutru">Prekosutra ujutru</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">Stavke u porudžbini</div>
+            <div id="checkout-lines"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="checkout-note" class="form-label">Napomena za magacin i vozača (opciono)</label>
+            <textarea id="checkout-note" class="form-control" rows="2" placeholder="Na primer: dostava na zadnji ulaz pre 10h"></textarea>
+          </div>
+
+          <div id="checkout-totals" class="totals-box tabular"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="submit-order-btn" type="button" class="btn-cta" style="width: 100%;">Pošalji trebovanje</button>
+        </div>
+      </div>
+
+      <div id="confirmation-state" class="hidden">
+        <div class="modal-body">
+          <div class="confirm-box">
+            <div class="confirm-icon" aria-hidden="true">✓</div>
+            <div style="font-size: 18px; font-weight: 700;">Trebovanje je uspešno zavedeno</div>
+            <div id="confirm-ref" style="font-size: 14px; font-weight: 700; color: var(--brand-hover); margin-top: 4px;" class="tabular"></div>
+            <p id="confirm-desc" style="font-size: 13px; color: var(--text-secondary); margin: 8px 0 0;"></p>
+            <div class="confirm-actions">
+              <button id="confirm-to-supplier-btn" type="button" class="btn-primary-sm">Vidi u ekranu dobavljača</button>
+              <button id="confirm-close-btn" type="button" class="btn-secondary">Nazad na katalog</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK PHONE ORDER MODAL (SUPPLIER VIEW) -->
+  <div id="phone-order-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="phone-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div id="phone-modal-title" class="modal-title">Brzi telefonski unos porudžbine</div>
+        <button id="close-phone-modal-btn" type="button" class="modal-close" aria-label="Zatvori">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="phone-buyer-select" class="form-label">Kupac</label>
+          <select id="phone-buyer-select" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="phone-product-select" class="form-label">Artikal</label>
+          <select id="phone-product-select" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="phone-qty-input" class="form-label">Količina (pakovanja)</label>
+          <input id="phone-qty-input" type="number" min="1" max="999" value="2" class="form-control tabular">
+        </div>
+        <div class="form-group">
+          <label for="phone-note-input" class="form-label">Napomena sa poziva (opciono)</label>
+          <input id="phone-note-input" type="text" class="form-control" placeholder="Na primer: kupac javio telefonom">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="save-phone-order-btn" type="button" class="btn-cta" style="width: 100%;">Dodaj u jutarnju listu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-message"></span>
+    <button id="toast-undo-btn" type="button" class="toast-undo-btn hidden">Poništi</button>
+  </div>
+
+  <!-- DEDICATED PRINT SHEET FOR OTPREMNICA / ZBIRNA LISTA -->
+  <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Trebuj",
+  "short_name": "Trebuj",
+  "description": "Prikaz rada B2B portala za veleprodaje i HoReCa poručivanje",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#0F766E",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

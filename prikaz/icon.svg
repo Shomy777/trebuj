@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Trebuj">
+  <rect width="192" height="192" rx="40" fill="#0F766E"/>
+  <rect x="34" y="42" width="124" height="22" rx="11" fill="#FFFFFF"/>
+  <rect x="85" y="42" width="22" height="108" rx="11" fill="#FFFFFF"/>
+  <circle cx="142" cy="132" r="22" fill="#CCFBF1"/>
+  <path d="M132 132l7 7 13-14" fill="none" stroke="#0F766E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
