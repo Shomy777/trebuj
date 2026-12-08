@@ -625,5 +625,130 @@ window.TREBUJ_NICHES = {
         ]
       }
     ]
+  },
+
+  "cvece": {
+    slug: "cvece",
+    shortLabel: "Cvećare",
+    nicheTitle: "Veleprodaja cveća i cvećarskog repromaterijala",
+    supplierName: "FloraReprom Veleprodaja",
+    supplierCity: "Beograd",
+    supplierAddress: "Vodovodska 92, Beograd",
+    supplierPib: "107563829",
+    cutoffHour: 17,
+    cutoffMinute: 30,
+    minOrderRsd: 8000,
+    categories: ["Sve", "Često naručivano", "Papiri i kutije", "Trake i sunđeri", "Rezano i suvo"],
+    buyers: [
+      {
+        id: "lala",
+        name: "Cvećara „Lala“",
+        city: "Vračar, Beograd",
+        address: "Njegoševa 31, Beograd",
+        pib: "110542891",
+        contactName: "Jelena Kostić",
+        phone: "064/512-33-80",
+        paymentTerms: "Odloženo 15 dana",
+        deliveryNote: "Dostava pre 08:30h na sporedni ulaz",
+        minOrderRsd: null,
+        rebatePct: 15,
+        lastOrderDate: "Utorak, 05.12.",
+        lastOrder: {
+          "CVE-601": 3,
+          "CVE-603": 2,
+          "CVE-606": 2,
+          "CVE-607": 2
+        }
+      },
+      {
+        id: "iris",
+        name: "Cvećara „Iris“",
+        city: "Novi Beograd",
+        address: "Bulevar Zorana Đinđića 84, Beograd",
+        pib: "112764309",
+        contactName: "Marko Savić",
+        phone: "063/784-19-22",
+        paymentTerms: "Po fakturi (7 dana)",
+        deliveryNote: "Pozvati 10 min pre dolaska",
+        minOrderRsd: null,
+        rebatePct: 10,
+        lastOrderDate: "Ponedeljak, 04.12.",
+        lastOrder: {
+          "CVE-602": 3,
+          "CVE-604": 2,
+          "CVE-609": 4
+        }
+      }
+    ],
+    products: [
+      { sku: "CVE-601", name: "Krep papir za bukete vodootporni", pack: "Paket 20 listova", category: "Papiri i kutije", basePrice: 1350, frequent: true },
+      { sku: "CVE-602", name: "Mat folija dvostrana za bukete", pack: "Paket 20 listova", category: "Papiri i kutije", basePrice: 1480, frequent: true },
+      { sku: "CVE-603", name: "Okrugla flower box kutija set 3/1", pack: "Set 3 kom", category: "Papiri i kutije", basePrice: 1950, frequent: true },
+      { sku: "CVE-604", name: "Pletena korpa za aranžmane srednja", pack: "Paket 6 kom", category: "Papiri i kutije", basePrice: 2880, frequent: false },
+      { sku: "CVE-605", name: "Celofan rolna providna 70 cm", pack: "Rolna 50 m", category: "Papiri i kutije", basePrice: 1620, frequent: false },
+      { sku: "CVE-606", name: "Satenska traka 25 mm za bukete", pack: "Kotur 50 m", category: "Trake i sunđeri", basePrice: 890, frequent: true },
+      { sku: "CVE-607", name: "Cvećarski sunđer vlažni blok", pack: "Karton 20 kom", category: "Trake i sunđeri", basePrice: 2450, frequent: true },
+      { sku: "CVE-608", name: "Žica i cvećarska traka komplet", pack: "Set 10 pak", category: "Trake i sunđeri", basePrice: 1240, frequent: false },
+      { sku: "CVE-609", name: "Eukaliptus sveža vezica dekor", pack: "Bunch 10 grana", category: "Rezano i suvo", basePrice: 1580, frequent: true },
+      { sku: "CVE-610", name: "Dehidrirane ruže premium glava", pack: "Kutija 6 kom", category: "Rezano i suvo", basePrice: 3900, frequent: false }
+    ],
+    initialOrders: [
+      {
+        id: "TRB-2451",
+        buyerName: "Cvećara „Lala“",
+        rebatePct: 15,
+        time: "07:05",
+        deliveryLabel: "Sutra ujutru",
+        note: "Dostava pre 08:30h na sporedni ulaz",
+        source: "Portal kupca",
+        items: [
+          { sku: "CVE-601", qty: 3 },
+          { sku: "CVE-603", qty: 2 },
+          { sku: "CVE-607", qty: 2 }
+        ]
+      },
+      {
+        id: "TRB-2452",
+        buyerName: "Cvećara „Iris“",
+        rebatePct: 10,
+        time: "07:35",
+        deliveryLabel: "Sutra ujutru",
+        note: "Pozvati 10 min pre dolaska",
+        source: "Portal kupca",
+        items: [
+          { sku: "CVE-602", qty: 3 },
+          { sku: "CVE-604", qty: 2 },
+          { sku: "CVE-609", qty: 4 }
+        ]
+      },
+      {
+        id: "TRB-2453",
+        buyerName: "Studio dekor „Botanika“",
+        rebatePct: 12,
+        time: "08:00",
+        deliveryLabel: "Sutra ujutru",
+        note: "",
+        source: "Portal kupca",
+        items: [
+          { sku: "CVE-605", qty: 2 },
+          { sku: "CVE-606", qty: 4 },
+          { sku: "CVE-610", qty: 2 }
+        ]
+      },
+      {
+        id: "TRB-2454",
+        buyerName: "Cvećara „Kamelija“",
+        rebatePct: 10,
+        time: "08:25",
+        deliveryLabel: "Sutra ujutru",
+        note: "Dodati i zelenu žicu ako ima na stanju",
+        source: "Telefonski unos",
+        items: [
+          { sku: "CVE-601", qty: 2 },
+          { sku: "CVE-607", qty: 2 },
+          { sku: "CVE-608", qty: 2 }
+        ]
+      }
+    ]
   }
 };

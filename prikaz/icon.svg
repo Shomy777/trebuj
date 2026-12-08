@@ -1,7 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Trebuj">
-  <rect width="192" height="192" rx="40" fill="#0F766E"/>
-  <rect x="34" y="42" width="124" height="22" rx="11" fill="#FFFFFF"/>
-  <rect x="85" y="42" width="22" height="108" rx="11" fill="#FFFFFF"/>
-  <circle cx="142" cy="132" r="22" fill="#CCFBF1"/>
-  <path d="M132 132l7 7 13-14" fill="none" stroke="#0F766E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="192" height="192" role="img" aria-label="Trebuj">
+  <defs>
+    <linearGradient id="v1_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="v1_left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="v1_right" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#042F2E" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#064E3B" stop-opacity="0.48"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#v1_bg)"/>
+  <path d="M128 128 L60 90 L60 166 L128 204 Z" fill="url(#v1_left)" stroke="#CCFBF1" stroke-opacity="0.45" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M128 128 L196 90 L196 166 L128 204 Z" fill="url(#v1_right)" stroke="#CCFBF1" stroke-opacity="0.28" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M128 52 L196 90 L128 128 L60 90 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M114 60 L142 75.5 L128 83.5 L100 68 Z" fill="#99F6E4" opacity="0.65"/>
+  <path d="M114 119 L128 127 L142 119 L142 196 L128 204 L114 196 Z" fill="#FFFFFF"/>
+  <path d="M128 127 L142 119 L142 196 L128 204 Z" fill="#CCFBF1"/>
 </svg>

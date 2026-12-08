@@ -198,6 +198,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .brand-name {
@@ -402,6 +403,8 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .repeat-info-title {
@@ -766,10 +769,17 @@ textarea {
 
 .subtabs {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 3px;
+}
+
+.subtabs::-webkit-scrollbar {
+  display: none;
 }
 
 .subtab-btn {
@@ -781,6 +791,8 @@ textarea {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .subtab-btn.active {
@@ -1015,6 +1027,7 @@ textarea {
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
+  min-width: 0;
   background: var(--bg-surface);
   border-radius: 18px 18px 0 0;
   display: flex;
@@ -1312,6 +1325,16 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea,
+  .search-input,
+  .form-control {
+    font-size: 16px;
+  }
 }
 
 /* Print Sheet (Hidden on Screen, Visible on Print) */

@@ -23,6 +23,7 @@
     cleanMode: false,
     cart: {},
     orders: [],
+    nextOrderSeq: 2450,
     pickedSkus: {},
     isSubmitting: false
   };
@@ -157,7 +158,123 @@
   }
 
   function getCustomerPrice(basePrice, rebatePct) {
-    return Math.round(basePrice * (1 - rebatePct / 100));
+    var safeBase = Math.max(0, Number(basePrice) || 0);
+    var safeRebate = Math.max(0, Math.min(60, Number(rebatePct) || 0));
+    return Math.max(0, Math.round(safeBase * (1 - safeRebate / 100)));
+  }
+
+  function computeMaxOrderSeq(ordersList) {
+    var maxSeq = 2450;
+    if (!Array.isArray(ordersList)) {
+      return maxSeq;
+    }
+    for (var i = 0; i < ordersList.length; i++) {
+      var ord = ordersList[i];
+      if (ord && typeof ord.id === "string") {
+        var m = /^TRB-(\d+)$/.exec(ord.id);
+        if (m) {
+          var num = parseInt(m[1], 10);
+          if (!isNaN(num) && num > maxSeq) {
+            maxSeq = num;
+          }
+        }
+      }
+    }
+    return maxSeq;
+  }
+
+  function getNextOrderCode() {
+    state.nextOrderSeq = Math.max(state.nextOrderSeq, computeMaxOrderSeq(state.orders)) + 1;
+    return "TRB-" + state.nextOrderSeq;
+  }
+
+  function sanitizeBuyers(rawBuyers, fallbackBuyers) {
+    if (!Array.isArray(rawBuyers) || rawBuyers.length === 0) {
+      return JSON.parse(JSON.stringify(fallbackBuyers));
+    }
+    var cleaned = [];
+    for (var i = 0; i < rawBuyers.length; i++) {
+      var b = rawBuyers[i];
+      if (!b || typeof b !== "object" || typeof b.name !== "string" || !b.name.trim()) {
+        continue;
+      }
+      var safeRebate = Math.max(0, Math.min(60, Math.round(Number(b.rebatePct) || 0)));
+      var minVal = (b.minOrderRsd !== null && b.minOrderRsd !== undefined && Number(b.minOrderRsd) > 0)
+        ? Math.round(Number(b.minOrderRsd))
+        : null;
+      cleaned.push({
+        id: (typeof b.id === "string" && b.id.trim()) ? b.id.trim() : ("kupac-" + (i + 1)),
+        name: b.name.trim(),
+        city: typeof b.city === "string" ? b.city : "",
+        address: typeof b.address === "string" ? b.address : "",
+        pib: typeof b.pib === "string" ? b.pib.replace(/[^0-9]/g, "").slice(0, 9) : "",
+        contactName: typeof b.contactName === "string" ? b.contactName : "",
+        phone: typeof b.phone === "string" ? b.phone : "",
+        paymentTerms: typeof b.paymentTerms === "string" ? b.paymentTerms : "Po fakturi (7 dana)",
+        deliveryNote: typeof b.deliveryNote === "string" ? b.deliveryNote : "",
+        minOrderRsd: minVal,
+        rebatePct: safeRebate,
+        lastOrderDate: typeof b.lastOrderDate === "string" ? b.lastOrderDate : "",
+        lastOrder: (b.lastOrder && typeof b.lastOrder === "object") ? b.lastOrder : {}
+      });
+    }
+    return cleaned.length > 0 ? cleaned : JSON.parse(JSON.stringify(fallbackBuyers));
+  }
+
+  function sanitizeCart(rawCart) {
+    var cleaned = {};
+    if (!rawCart || typeof rawCart !== "object") {
+      return cleaned;
+    }
+    var keys = Object.keys(rawCart);
+    for (var i = 0; i < keys.length; i++) {
+      var sku = keys[i];
+      if (!findProduct(sku)) {
+        continue;
+      }
+      var qty = Math.max(0, Math.min(999, Math.round(Number(rawCart[sku]) || 0)));
+      if (qty > 0) {
+        cleaned[sku] = qty;
+      }
+    }
+    return cleaned;
+  }
+
+  function sanitizeOrders(rawOrders, fallbackOrders) {
+    if (!Array.isArray(rawOrders)) {
+      return JSON.parse(JSON.stringify(fallbackOrders));
+    }
+    var cleaned = [];
+    for (var i = 0; i < rawOrders.length; i++) {
+      var o = rawOrders[i];
+      if (!o || typeof o !== "object" || typeof o.id !== "string" || typeof o.buyerName !== "string" || !Array.isArray(o.items)) {
+        continue;
+      }
+      var items = [];
+      for (var j = 0; j < o.items.length; j++) {
+        var it = o.items[j];
+        if (!it || typeof it.sku !== "string" || !findProduct(it.sku)) {
+          continue;
+        }
+        var qty = Math.max(1, Math.min(999, Math.round(Number(it.qty) || 0)));
+        items.push({ sku: it.sku, qty: qty });
+      }
+      if (!items.length) {
+        continue;
+      }
+      cleaned.push({
+        id: o.id,
+        buyerName: o.buyerName,
+        rebatePct: Math.max(0, Math.min(60, Math.round(Number(o.rebatePct) || 0))),
+        time: typeof o.time === "string" ? o.time : "08:00",
+        deliveryLabel: typeof o.deliveryLabel === "string" ? o.deliveryLabel : "Sutra ujutru",
+        note: typeof o.note === "string" ? o.note : "",
+        source: typeof o.source === "string" ? o.source : "Portal kupca",
+        isNew: Boolean(o.isNew),
+        items: items
+      });
+    }
+    return cleaned;
   }
 
   function getNiche() {
@@ -204,24 +321,21 @@
     state.cart = {};
     state.pickedSkus = {};
     state.orders = JSON.parse(JSON.stringify(niche.initialOrders));
+    state.nextOrderSeq = computeMaxOrderSeq(state.orders);
 
     try {
       var raw = window.localStorage.getItem(storageKey(niche.slug));
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          if (Array.isArray(parsed.buyers) && parsed.buyers.length > 0) {
-            state.buyers = parsed.buyers;
-          }
-          if (typeof parsed.buyerIndex === "number" && state.buyers[parsed.buyerIndex]) {
+          state.buyers = sanitizeBuyers(parsed.buyers, niche.buyers);
+          if (typeof parsed.buyerIndex === "number" && parsed.buyerIndex >= 0 && parsed.buyerIndex < state.buyers.length) {
             state.buyerIndex = parsed.buyerIndex;
           }
-          if (parsed.cart && typeof parsed.cart === "object") {
-            state.cart = parsed.cart;
-          }
-          if (Array.isArray(parsed.orders)) {
-            state.orders = parsed.orders;
-          }
+          state.cart = sanitizeCart(parsed.cart);
+          state.orders = sanitizeOrders(parsed.orders, niche.initialOrders);
+          var parsedSeq = Number(parsed.nextOrderSeq) || 0;
+          state.nextOrderSeq = Math.max(computeMaxOrderSeq(state.orders), parsedSeq);
           if (parsed.pickedSkus && typeof parsed.pickedSkus === "object") {
             state.pickedSkus = parsed.pickedSkus;
           }
@@ -249,6 +363,7 @@
         buyers: state.buyers,
         cart: state.cart,
         orders: state.orders,
+        nextOrderSeq: state.nextOrderSeq,
         pickedSkus: state.pickedSkus
       };
       window.localStorage.setItem(storageKey(), JSON.stringify(payload));
@@ -885,7 +1000,7 @@
 
     var now = new Date();
     var timeStr = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
-    var refCode = "TRB-" + (2450 + state.orders.length + 1);
+    var refCode = getNextOrderCode();
     var note = els.checkoutNote.value.trim();
 
     var newOrder = {
@@ -953,7 +1068,7 @@
 
     var now = new Date();
     var timeStr = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
-    var refCode = "TRB-" + (2450 + state.orders.length + 1);
+    var refCode = getNextOrderCode();
 
     state.orders.unshift({
       id: refCode,
@@ -975,6 +1090,9 @@
 
   function csvEscape(val) {
     var str = String(val === null || val === undefined ? "" : val);
+    if (/^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?$/.test(str)) {
+      str = "'" + str;
+    }
     if (/[;"\n\r]/.test(str)) {
       return '"' + str.replace(/"/g, '""') + '"';
     }
@@ -1616,7 +1734,7 @@
     var host = window.location.hostname;
     if ((proto === "https:" || host === "localhost" || host === "127.0.0.1") && "serviceWorker" in navigator) {
       try {
-        navigator.serviceWorker.register("./sw.js").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=3").catch(function () {});
       } catch (err) {
         /* Ignore registration errors on restricted contexts */
       }

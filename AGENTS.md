@@ -121,3 +121,16 @@ Na kraju svakog zadatka daj kratak, činjeničan izveštaj u 4 tačke:
 2. `TEST` rezultati i eventualni `PROD` dokazi (jasno razdvojeni).
 3. Commit, grana i URL/status objave ako je objava zaista urađena.
 4. Preostali rizici, blokade i potrebna odobrenja ili akcije vlasnika.
+
+---
+
+## 10. Obavezna pravila kvaliteta, bezbednosti i periodične provere (iz `NEW_PROJECT_PLAYBOOK.md`)
+
+1. **Izolacija okruženja:** Testovi, E2E i mutacioni upisi idu isključivo na `TEST` bazu. `localhost` i `127.0.0.1` moraju blokirati slučajno pisanje u `PROD`. Režim javnog probnog prikaza dozvoljen je samo na eksplicitnoj allowlist listi domena sa `0` mrežnih poziva ka bazi. Svaki `PROD` upis traži proveru šeme, dokaz na `TEST` okruženju, minimalan rollback i izričito odobrenje vlasnika.
+2. **PostgreSQL i RLS disciplina:** Bez statičkih `DEFAULT` vrednosti na `UNIQUE` kolonama i bez `count + 1` za generisanje šifara i primarnih ključeva. Briši stare RPC overload-e pri promeni potpisa (`DROP FUNCTION IF EXISTS`). Sve `SECURITY DEFINER` funkcije moraju imati `SET search_path = ''` i potpuno kvalifikovane pozive (`pg_catalog.btrim`). Primeni `REVOKE ALL FROM PUBLIC`, uske kolonske privilegije i `&select=...` kod `Prefer: return=representation`. Zaštiti paralelne upise sa `pg_advisory_xact_lock` i jednim redosledom `FOR UPDATE`.
+3. **Auth i admin zaštita:** Koristi jednu kanonsku AAL2 MFA funkciju u svim admin RLS i RPC pravilima (nikad `user_metadata`). Obezbedi singleflight osvežavanje tokena, čišćenje sesije na `401/403` i `logout()` koji zatvara sve modale. Admin shell je sakriven dok autentifikacija ne prođe. Nema hardkodovanih bypass tajni ni testnih kredencijala u kodu.
+4. **FE/BE ugovor:** Backend vraća `{ success: boolean, error }`; frontend proverava i HTTP status i `data.success === true`, zaključava dugmad protiv dvoklika, ne koristi tihe fallback-ove sa lažnim uspehom i čuva usklađenost kroz ugovorni test.
+5. **Email i spoljni servisi:** Transakcioni `email_outbox` sa automatskim cron-om, Svix/HMAC webhook verifikacijom i čišćenjem tajni iz šablona. Obavezan fallback za spoljne servise i zaštita od formula injekcije kod CSV izvoza. Ne pretvaraj API greške u `0`.
+6. **Mobilni UX i PWA:** Testiraj `360px`, `390px`, `768px` i `1280px` (`scrollWidth <= innerWidth`, `0` `pageerror` grešaka). Koristi `min-height: 0`, `minmax(0, 1fr)`, bez `user-scalable=no`, `font-size: 16px` za mobilna polja unosa i kartice umesto širokih tabela na telefonu. Drži verzije u `index.html`, `app.js` i `sw.js` sinhronizovanim.
+7. **Privatnost, infra i periodična bezbednosna provera:** Checkbox saglasnosti nije unapred čekiran; server validira saglasnost (`DEFAULT NULL`), šifarnike i rate-limit za sve uloge. Podesi `CSP`, `HSTS`, `X-Frame-Options`, pravi `404` i edge `301` (`www` ka osnovnom domenu). Periodično i pre svake objave pokreni automatski bezbednosni i QA test: `python tests/test_security_and_quality_gate.py`.
+
