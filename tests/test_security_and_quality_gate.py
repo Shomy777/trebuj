@@ -124,10 +124,10 @@ def run_group_1_static_security_and_parity():
     sw_txt = (PRIKAZ_DIR / "sw.js").read_text(encoding="utf-8")
     app_txt = (PRIKAZ_DIR / "app.js").read_text(encoding="utf-8")
     assert "user-scalable=no" not in html_txt, "Viewport zabranjuje zumiranje (user-scalable=no)"
-    assert "./styles.css?v=4" in html_txt and "./data.js?v=4" in html_txt and "./app.js?v=4" in html_txt
-    assert 'CACHE_NAME = "trebuj-prikaz-v4"' in sw_txt
-    assert "./styles.css?v=4" in sw_txt and "./data.js?v=4" in sw_txt and "./app.js?v=4" in sw_txt
-    assert './sw.js?v=4' in app_txt
+    assert "./styles.css?v=5" in html_txt and "./data.js?v=5" in html_txt and "./app.js?v=5" in html_txt
+    assert 'CACHE_NAME = "trebuj-prikaz-v5"' in sw_txt
+    assert "./styles.css?v=5" in sw_txt and "./data.js?v=5" in sw_txt and "./app.js?v=5" in sw_txt
+    assert './sw.js?v=5' in app_txt
 
     data_txt = (PRIKAZ_DIR / "data.js").read_text(encoding="utf-8")
     json_part = data_txt.split("window.TREBUJ_NICHES = ", 1)[1].rstrip().rstrip(";")
@@ -146,7 +146,7 @@ def run_group_1_static_security_and_parity():
             for item in order["items"]:
                 assert item["sku"] in skus, f"{slug}/{order['id']} nepoznat SKU {item['sku']}"
 
-    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v4 paritet i podaci svih 6 niša")
+    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v5 paritet i podaci svih 6 niša")
 
 
 def run_group_2_pen_tests(browser, base_url):
@@ -288,6 +288,16 @@ def run_group_3_responsive_matrix(browser, base_url):
             font_px = page.evaluate("parseFloat(getComputedStyle(document.getElementById('search-input')).fontSize)")
             assert font_px >= 16.0, f"Font pretrage na {w}x{h} je {font_px}px (< 16px izaziva iOS zoom)"
 
+        if w in (360, 390):
+            cart_box = page.locator("#cart-bar").bounding_box()
+            assert cart_box is not None and cart_box["height"] <= 105, f"Donja korpa previsoka na {w}x{h}: {cart_box}"
+            page.locator("#review-order-btn").click()
+            submit_box = page.locator("#submit-order-btn").bounding_box()
+            assert submit_box is not None and (submit_box["y"] + submit_box["height"]) <= h, (
+                f"Dugme Pošalji trebovanje izlazi van ekrana na {w}x{h}: {submit_box}"
+            )
+            page.locator("#close-checkout-btn").click()
+
         # Supplier tabs: Zbirna lista, Po kupcima, Kupci i rabati
         page.locator("#switch-supplier-btn").click()
         for tab_btn_id in ["#subtab-tally-btn", "#subtab-orders-btn", "#subtab-clients-btn"]:
@@ -299,6 +309,10 @@ def run_group_3_responsive_matrix(browser, base_url):
             page.locator("#open-client-modal-btn").click()
             box = page.locator("#client-modal .modal-sheet").bounding_box()
             assert box is not None and box["width"] <= 360.5, f"Modal prelazi 360px širinu: {box}"
+            save_box = page.locator("#save-client-btn").bounding_box()
+            assert save_box is not None and (save_box["y"] + save_box["height"]) <= h, (
+                f"Dugme Sačuvaj kupca izlazi van ekrana na 360x800: {save_box}"
+            )
             page.locator("#close-client-modal-btn").click()
 
         context.close()

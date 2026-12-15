@@ -452,13 +452,13 @@
       var hours = Math.floor(totalMins / 60);
       var mins = totalMins % 60;
       els.cutoffBanner.classList.remove("is-next-window");
-      els.cutoffMain.textContent = "Rok za sutrašnju dostavu je danas do " + cutoffFormatted;
-      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(minOrder);
+      els.cutoffMain.textContent = "Rok za sutra: danas do " + cutoffFormatted;
+      els.cutoffSub.textContent = "Min. porudžbina: " + formatRsd(minOrder);
       els.cutoffBadge.textContent = "Preostalo " + hours + "h " + pad2(mins) + "m";
     } else {
       els.cutoffBanner.classList.add("is-next-window");
-      els.cutoffMain.textContent = "Današnji rok (" + cutoffFormatted + ") je istekao: porudžbina ide u sledeću turu";
-      els.cutoffSub.textContent = "Minimalni iznos porudžbine: " + formatRsd(minOrder);
+      els.cutoffMain.textContent = "Rok (" + cutoffFormatted + ") istekao: sledeća tura";
+      els.cutoffSub.textContent = "Min. porudžbina: " + formatRsd(minOrder);
       els.cutoffBadge.textContent = "Sledeća tura";
     }
   }
@@ -665,18 +665,18 @@
     els.minProgressText.classList.toggle("met", isMet);
 
     if (totals.netTotal === 0) {
-      els.minProgressMsg.textContent = "Minimalna porudžbina: " + formatRsd(minOrder);
+      els.minProgressMsg.textContent = "Min. porudžbina: " + formatRsd(minOrder);
       els.minProgressTarget.textContent = "";
     } else if (!isMet) {
-      els.minProgressMsg.textContent = "Dodajte još " + formatRsd(minOrder - totals.netTotal) + " do minimuma";
+      els.minProgressMsg.textContent = "Još " + formatRsd(minOrder - totals.netTotal) + " do minimuma";
       els.minProgressTarget.textContent = pct + "%";
     } else {
-      els.minProgressMsg.textContent = "Ispunjen minimum za dostavu";
-      els.minProgressTarget.textContent = "Ušteda rabatom: " + formatRsd(totals.savings);
+      els.minProgressMsg.textContent = "Minimum ispunjen";
+      els.minProgressTarget.textContent = "Ušteda " + formatRsd(totals.savings);
     }
 
     els.cartTotalDisplay.textContent = formatRsd(totals.netTotal);
-    els.cartSubDisplay.textContent = totals.skuCount + " artikala (" + totals.unitCount + " pak.)";
+    els.cartSubDisplay.textContent = totals.skuCount + " art. • " + totals.unitCount + " pak.";
     els.reviewOrderBtn.disabled = totals.unitCount === 0;
   }
 
@@ -1863,7 +1863,7 @@
     var host = window.location.hostname;
     if ((proto === "https:" || host === "localhost" || host === "127.0.0.1") && "serviceWorker" in navigator) {
       try {
-        navigator.serviceWorker.register("./sw.js?v=4").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=5").catch(function () {});
       } catch (err) {
         /* Ignore registration errors on restricted contexts */
       }

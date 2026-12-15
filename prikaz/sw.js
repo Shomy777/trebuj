@@ -1,10 +1,10 @@
-const CACHE_NAME = "trebuj-prikaz-v4";
+const CACHE_NAME = "trebuj-prikaz-v5";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./data.js?v=4",
-  "./app.js?v=4",
+  "./styles.css?v=5",
+  "./data.js?v=5",
+  "./app.js?v=5",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
