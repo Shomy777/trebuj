@@ -124,10 +124,10 @@ def run_group_1_static_security_and_parity():
     sw_txt = (PRIKAZ_DIR / "sw.js").read_text(encoding="utf-8")
     app_txt = (PRIKAZ_DIR / "app.js").read_text(encoding="utf-8")
     assert "user-scalable=no" not in html_txt, "Viewport zabranjuje zumiranje (user-scalable=no)"
-    assert "./styles.css?v=3" in html_txt and "./data.js?v=3" in html_txt and "./app.js?v=3" in html_txt
-    assert 'CACHE_NAME = "trebuj-prikaz-v3"' in sw_txt
-    assert "./styles.css?v=3" in sw_txt and "./data.js?v=3" in sw_txt and "./app.js?v=3" in sw_txt
-    assert './sw.js?v=3' in app_txt
+    assert "./styles.css?v=4" in html_txt and "./data.js?v=4" in html_txt and "./app.js?v=4" in html_txt
+    assert 'CACHE_NAME = "trebuj-prikaz-v4"' in sw_txt
+    assert "./styles.css?v=4" in sw_txt and "./data.js?v=4" in sw_txt and "./app.js?v=4" in sw_txt
+    assert './sw.js?v=4' in app_txt
 
     data_txt = (PRIKAZ_DIR / "data.js").read_text(encoding="utf-8")
     json_part = data_txt.split("window.TREBUJ_NICHES = ", 1)[1].rstrip().rstrip(";")
@@ -146,7 +146,7 @@ def run_group_1_static_security_and_parity():
             for item in order["items"]:
                 assert item["sku"] in skus, f"{slug}/{order['id']} nepoznat SKU {item['sku']}"
 
-    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v3 paritet i podaci svih 6 niša")
+    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v4 paritet i podaci svih 6 niša")
 
 
 def run_group_2_pen_tests(browser, base_url):
@@ -274,9 +274,13 @@ def run_group_3_responsive_matrix(browser, base_url):
         page = context.new_page()
         page.on("pageerror", lambda exc: page_errors.append(f"{w}x{h}: {exc}"))
 
-        # Buyer view with cart items
+        # Buyer view with cart items + sales guide & CTA card
         page.goto(f"{base_url}/index.html?nisa=ambalaza", wait_until="networkidle")
+        assert page.locator("#sales-guide-bar").is_visible(), "Vodič od 30 sekundi nije vidljiv"
+        assert page.locator("#supplier-orders-badge").inner_text().strip() == "4"
+        assert page.locator("#sales-cta-card").is_visible(), "Kartica za 60 dana probe nije vidljiva"
         page.locator("#repeat-order-btn").click()
+        assert "done" in (page.locator("#guide-step-1").get_attribute("class") or "")
         overflow_buyer = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         assert overflow_buyer <= 0, f"Horizontalni preliv ({overflow_buyer}px) u Kupac prikazu na {w}x{h}"
 

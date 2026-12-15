@@ -25,6 +25,9 @@
     orders: [],
     nextOrderSeq: 2450,
     pickedSkus: {},
+    guideDismissed: false,
+    hasSubmittedOrder: false,
+    hasVisitedSupplier: false,
     isSubmitting: false
   };
 
@@ -42,6 +45,13 @@
     els.nicheSubtitle = document.getElementById("niche-subtitle");
     els.switchBuyerBtn = document.getElementById("switch-buyer-btn");
     els.switchSupplierBtn = document.getElementById("switch-supplier-btn");
+    els.supplierOrdersBadge = document.getElementById("supplier-orders-badge");
+    els.salesGuideBar = document.getElementById("sales-guide-bar");
+    els.dismissGuideBtn = document.getElementById("dismiss-guide-btn");
+    els.guideStep1 = document.getElementById("guide-step-1");
+    els.guideStep2 = document.getElementById("guide-step-2");
+    els.guideStep3 = document.getElementById("guide-step-3");
+    els.copySalesEmailBtn = document.getElementById("copy-sales-email-btn");
     els.buyerView = document.getElementById("buyer-view");
     els.supplierView = document.getElementById("supplier-view");
     els.cutoffBanner = document.getElementById("cutoff-banner");
@@ -514,6 +524,36 @@
     els.switchBuyerBtn.setAttribute("aria-selected", isBuyer ? "true" : "false");
     els.switchSupplierBtn.classList.toggle("active", !isBuyer);
     els.switchSupplierBtn.setAttribute("aria-selected", !isBuyer ? "true" : "false");
+
+    if (els.supplierOrdersBadge) {
+      var hasNewOrder = false;
+      for (var i = 0; i < state.orders.length; i++) {
+        if (state.orders[i] && state.orders[i].isNew) {
+          hasNewOrder = true;
+          break;
+        }
+      }
+      els.supplierOrdersBadge.textContent = String(state.orders.length);
+      els.supplierOrdersBadge.classList.toggle("has-new", hasNewOrder);
+    }
+  }
+
+  function renderSalesGuide() {
+    if (!els.salesGuideBar) {
+      return;
+    }
+    els.salesGuideBar.classList.toggle("hidden", state.guideDismissed);
+    if (state.guideDismissed) {
+      return;
+    }
+    var totals = getCartTotals();
+    var step1Done = totals.unitCount > 0 || state.hasSubmittedOrder;
+    var step2Done = state.hasSubmittedOrder;
+    var step3Done = state.hasVisitedSupplier;
+
+    els.guideStep1.classList.toggle("done", step1Done);
+    els.guideStep2.classList.toggle("done", step2Done);
+    els.guideStep3.classList.toggle("done", step3Done);
   }
 
   function renderBuyerInfoAndRepeat() {
@@ -876,6 +916,7 @@
     renderCatalog();
     renderCartBar();
     renderSupplierView();
+    renderSalesGuide();
   }
 
   function setCartQuantity(sku, nextQty) {
@@ -888,6 +929,7 @@
     saveNicheState();
     renderCatalog();
     renderCartBar();
+    renderSalesGuide();
   }
 
   function showToast(message, allowUndo) {
@@ -921,6 +963,7 @@
     saveNicheState();
     renderCatalog();
     renderCartBar();
+    renderSalesGuide();
     showToast("Učitana prošla porudžbina za " + buyer.name, true);
   }
 
@@ -1017,12 +1060,15 @@
 
     state.orders.unshift(newOrder);
     state.cart = {};
+    state.hasSubmittedOrder = true;
     els.checkoutNote.value = "";
     saveNicheState();
 
+    renderHeader();
     renderCatalog();
     renderCartBar();
     renderSupplierView();
+    renderSalesGuide();
 
     els.confirmRef.textContent = "Šifra trebovanja: " + refCode;
     els.confirmDesc.textContent = "Porudžbina za „" + buyer.name + "“ (" + state.deliveryLabel.toLowerCase() + ") odmah je upisana u jutarnju zbirnu listu dobavljača.";
@@ -1515,14 +1561,93 @@
       state.viewMode = "buyer";
       syncUrlParams();
       renderHeader();
+      renderSalesGuide();
     });
 
     els.switchSupplierBtn.addEventListener("click", function () {
       state.viewMode = "supplier";
+      state.hasVisitedSupplier = true;
       syncUrlParams();
       renderHeader();
       renderSupplierView();
+      renderSalesGuide();
     });
+
+    if (els.dismissGuideBtn) {
+      els.dismissGuideBtn.addEventListener("click", function () {
+        state.guideDismissed = true;
+        renderSalesGuide();
+      });
+    }
+
+    if (els.guideStep1) {
+      els.guideStep1.addEventListener("click", function () {
+        state.viewMode = "buyer";
+        syncUrlParams();
+        renderHeader();
+        if (getCartTotals().unitCount === 0) {
+          repeatLastOrder();
+        } else {
+          renderSalesGuide();
+          showToast("Korpa je već napunjena", false);
+        }
+      });
+    }
+
+    if (els.guideStep2) {
+      els.guideStep2.addEventListener("click", function () {
+        state.viewMode = "buyer";
+        syncUrlParams();
+        renderHeader();
+        if (getCartTotals().unitCount === 0) {
+          var buyer = getActiveBuyer();
+          var last = buyer.lastOrder || {};
+          var keys = Object.keys(last);
+          var nextCart = {};
+          for (var i = 0; i < keys.length; i++) {
+            if (findProduct(keys[i])) {
+              nextCart[keys[i]] = last[keys[i]];
+            }
+          }
+          if (Object.keys(nextCart).length === 0 && getNiche().products.length > 0) {
+            nextCart[getNiche().products[0].sku] = 1;
+          }
+          state.cart = nextCart;
+          saveNicheState();
+          renderCatalog();
+          renderCartBar();
+          renderSalesGuide();
+        }
+        openCheckoutModal();
+      });
+    }
+
+    if (els.guideStep3) {
+      els.guideStep3.addEventListener("click", function () {
+        state.viewMode = "supplier";
+        state.supplierTab = "tally";
+        state.hasVisitedSupplier = true;
+        syncUrlParams();
+        renderHeader();
+        renderSupplierView();
+        renderSalesGuide();
+      });
+    }
+
+    if (els.copySalesEmailBtn) {
+      els.copySalesEmailBtn.addEventListener("click", function () {
+        var email = "trebuj.rs@gmail.com";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(function () {
+            showToast("Email trebuj.rs@gmail.com je kopiran", false);
+          }).catch(function () {
+            showToast("Email: " + email, false);
+          });
+        } else {
+          showToast("Email: " + email, false);
+        }
+      });
+    }
 
     els.switchBuyerProfileBtn.addEventListener("click", function () {
       state.buyerIndex = (state.buyerIndex + 1) % state.buyers.length;
@@ -1607,9 +1732,11 @@
       closeCheckoutModal();
       state.viewMode = "supplier";
       state.supplierTab = "orders";
+      state.hasVisitedSupplier = true;
       syncUrlParams();
       renderHeader();
       renderSupplierView();
+      renderSalesGuide();
     });
 
     els.confirmCloseBtn.addEventListener("click", closeCheckoutModal);
@@ -1712,6 +1839,8 @@
       } catch (err) {
         /* Ignore storage error */
       }
+      state.hasSubmittedOrder = false;
+      state.hasVisitedSupplier = false;
       loadNicheState(state.nicheSlug);
       renderAll();
       showToast("Podaci za ovu nišu vraćeni su na početni primer", false);
@@ -1734,7 +1863,7 @@
     var host = window.location.hostname;
     if ((proto === "https:" || host === "localhost" || host === "127.0.0.1") && "serviceWorker" in navigator) {
       try {
-        navigator.serviceWorker.register("./sw.js?v=3").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=4").catch(function () {});
       } catch (err) {
         /* Ignore registration errors on restricted contexts */
       }
