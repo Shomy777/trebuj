@@ -1863,7 +1863,7 @@
     var host = window.location.hostname;
     if ((proto === "https:" || host === "localhost" || host === "127.0.0.1") && "serviceWorker" in navigator) {
       try {
-        navigator.serviceWorker.register("./sw.js?v=5").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=6").catch(function () {});
       } catch (err) {
         /* Ignore registration errors on restricted contexts */
       }

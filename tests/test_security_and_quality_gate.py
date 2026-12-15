@@ -124,10 +124,10 @@ def run_group_1_static_security_and_parity():
     sw_txt = (PRIKAZ_DIR / "sw.js").read_text(encoding="utf-8")
     app_txt = (PRIKAZ_DIR / "app.js").read_text(encoding="utf-8")
     assert "user-scalable=no" not in html_txt, "Viewport zabranjuje zumiranje (user-scalable=no)"
-    assert "./styles.css?v=5" in html_txt and "./data.js?v=5" in html_txt and "./app.js?v=5" in html_txt
-    assert 'CACHE_NAME = "trebuj-prikaz-v5"' in sw_txt
-    assert "./styles.css?v=5" in sw_txt and "./data.js?v=5" in sw_txt and "./app.js?v=5" in sw_txt
-    assert './sw.js?v=5' in app_txt
+    assert "./styles.css?v=6" in html_txt and "./data.js?v=6" in html_txt and "./app.js?v=6" in html_txt
+    assert 'CACHE_NAME = "trebuj-prikaz-v6"' in sw_txt
+    assert "./styles.css?v=6" in sw_txt and "./data.js?v=6" in sw_txt and "./app.js?v=6" in sw_txt
+    assert './sw.js?v=6' in app_txt
 
     data_txt = (PRIKAZ_DIR / "data.js").read_text(encoding="utf-8")
     json_part = data_txt.split("window.TREBUJ_NICHES = ", 1)[1].rstrip().rstrip(";")
@@ -146,7 +146,7 @@ def run_group_1_static_security_and_parity():
             for item in order["items"]:
                 assert item["sku"] in skus, f"{slug}/{order['id']} nepoznat SKU {item['sku']}"
 
-    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v5 paritet i podaci svih 6 niša")
+    print("[PASS] Grupa 1: Statička bezbednost, tajne, CSP, PWA v6 paritet i podaci svih 6 niša")
 
 
 def run_group_2_pen_tests(browser, base_url):
@@ -289,6 +289,9 @@ def run_group_3_responsive_matrix(browser, base_url):
             assert font_px >= 16.0, f"Font pretrage na {w}x{h} je {font_px}px (< 16px izaziva iOS zoom)"
 
         if w in (360, 390):
+            assert not page.locator("#copy-link-btn").is_visible(), "Dugme Kopiraj link treba da bude sakriveno na telefonu"
+            pills_box = page.locator("#niche-pills").bounding_box()
+            assert pills_box is not None and pills_box["width"] >= 220, f"Traka niša preuska na {w}x{h}: {pills_box}"
             cart_box = page.locator("#cart-bar").bounding_box()
             assert cart_box is not None and cart_box["height"] <= 105, f"Donja korpa previsoka na {w}x{h}: {cart_box}"
             page.locator("#review-order-btn").click()
